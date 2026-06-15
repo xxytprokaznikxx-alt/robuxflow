@@ -1,0 +1,949 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RobuxFlow — Магазин робуксов Roblox</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><defs><linearGradient id='g' x1='0%' y1='0%' x2='100%' y2='100%'><stop offset='0%' style='stop-color:%236c5ce7'/><stop offset='100%' style='stop-color:%23a29bfe'/></linearGradient></defs><rect width='100' height='100' rx='25' fill='url(%23g)'/><text x='50' y='68' font-size='55' text-anchor='middle' fill='white' font-family='Arial' font-weight='bold'>R</text><circle cx='75' cy='30' r='12' fill='%2300d2ff'/><text x='75' y='36' font-size='16' text-anchor='middle' fill='white' font-weight='bold'>$</text></svg>">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap');
+        
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        :root {
+            --bg-primary: #0f0f1a;
+            --bg-card: #16162b;
+            --accent: #6c5ce7;
+            --accent-light: #a29bfe;
+            --accent-gradient: linear-gradient(135deg, #6c5ce7, #a29bfe);
+            --text-primary: #ffffff;
+            --text-secondary: #b8b8d0;
+            --border: rgba(108, 92, 231, 0.2);
+            --success: #00d2ff;
+            --warning: #ffc107;
+            --danger: #ff6b6b;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .bg-grid {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background-image: linear-gradient(rgba(108,92,231,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(108,92,231,0.03) 1px, transparent 1px);
+            background-size: 60px 60px; pointer-events: none; z-index: 0;
+        }
+        .bg-gradient {
+            position: fixed; top: -50%; left: -50%; width: 200%; height: 200%;
+            background: radial-gradient(circle at 30% 50%, rgba(108,92,231,0.1) 0%, transparent 50%), radial-gradient(circle at 70% 30%, rgba(0,210,255,0.05) 0%, transparent 50%);
+            pointer-events: none; z-index: 0; animation: bgMove 20s infinite;
+        }
+        @keyframes bgMove { 0%,100%{transform:translate(0,0)} 25%{transform:translate(2%,-1%)} 50%{transform:translate(1%,2%)} 75%{transform:translate(-1%,-2%)} }
+
+        .deco-block { position: fixed; pointer-events: none; z-index: 0; border: 2px solid rgba(108,92,231,0.2); border-radius: 12px; transform: rotate(15deg); }
+        .deco-block:nth-child(1) { width: 80px; height: 80px; top: 15%; left: 5%; animation: decoFloat 8s infinite; }
+        .deco-block:nth-child(2) { width: 50px; height: 50px; top: 60%; right: 8%; border-color: rgba(255,68,68,0.2); animation: decoFloat 6s infinite reverse; }
+        .deco-circle { position: fixed; pointer-events: none; z-index: 0; width: 30px; height: 30px; background: rgba(108,92,231,0.06); border-radius: 50%; }
+        .deco-circle:nth-child(3) { top: 20%; left: 20%; animation: decoFloat 7s infinite; }
+        .deco-circle:nth-child(4) { top: 70%; right: 25%; background: rgba(255,68,68,0.06); animation: decoFloat 9s infinite reverse; }
+        @keyframes decoFloat { 0%,100%{transform:translateY(0) rotate(0deg)} 50%{transform:translateY(-20px) rotate(10deg)} }
+
+        .opening-banner {
+            z-index: 51; background: linear-gradient(135deg, #ff4444, #ff6b6b, #ff4444);
+            background-size: 200% 200%; animation: openingShine 3s infinite;
+            padding: 12px 20px; text-align: center; font-weight: 800; font-size: 16px;
+            letter-spacing: 2px; display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap;
+        }
+        @keyframes openingShine { 0%,100%{background-position:0% 50%} 50%{background-position:100% 50%} }
+        .opening-banner .party-icon { font-size: 24px; animation: partyBounce 0.5s infinite alternate; }
+        @keyframes partyBounce { from{transform:translateY(0) rotate(-5deg)} to{transform:translateY(-5px) rotate(5deg)} }
+        .opening-banner .tag { background: rgba(255,255,255,0.25); padding: 4px 14px; border-radius: 20px; font-size: 13px; }
+
+        .sound-toggle, .admin-toggle {
+            position: fixed; z-index: 999; width: 50px; height: 50px; border-radius: 50%;
+            background: var(--bg-card); border: 2px solid var(--border); color: white;
+            font-size: 22px; cursor: pointer; transition: all 0.3s;
+            display: flex; align-items: center; justify-content: center; box-shadow: 0 10px 30px rgba(0,0,0,0.4);
+        }
+        .sound-toggle { bottom: 25px; right: 25px; }
+        .sound-toggle.muted { opacity: 0.5; border-color: #ff4444; }
+        .admin-toggle { bottom: 85px; right: 25px; border-color: rgba(255,193,7,0.5); color: #ffc107; font-size: 20px; }
+
+        .status-notification {
+            position: fixed; top: 20px; right: 20px; z-index: 5000;
+            background: var(--bg-card); border: 2px solid var(--warning);
+            border-radius: 16px; padding: 20px 25px; max-width: 380px;
+            box-shadow: 0 20px 50px rgba(255,193,7,0.3);
+            animation: slideInRight 0.4s ease; display: none;
+        }
+        .status-notification.show { display: block; }
+        .status-notification.done { border-color: #00ff64; box-shadow: 0 20px 50px rgba(0,255,100,0.3); }
+        @keyframes slideInRight { from{transform:translateX(120%);opacity:0} to{transform:translateX(0);opacity:1} }
+        .status-notification h3 { font-size: 16px; margin-bottom: 8px; display: flex; align-items: center; gap: 8px; }
+        .status-notification p { font-size: 13px; color: var(--text-secondary); line-height: 1.5; }
+        .status-close { position: absolute; top: 8px; right: 12px; background: none; border: none; color: var(--text-secondary); cursor: pointer; font-size: 18px; }
+
+        header {
+            position: sticky; top: 0; z-index: 100; padding: 15px 40px;
+            display: flex; justify-content: space-between; align-items: center;
+            background: rgba(15,15,26,0.8); backdrop-filter: blur(20px); border-bottom: 1px solid var(--border);
+        }
+        .logo { display: flex; align-items: center; gap: 12px; font-size: 26px; font-weight: 800; cursor: pointer; }
+        .logo-icon { width: 48px; height: 48px; background: var(--accent-gradient); border-radius: 16px; display: flex; align-items: center; justify-content: center; position: relative; overflow: hidden; box-shadow: 0 0 30px rgba(108,92,231,0.4); }
+        .logo-icon::before { content: 'R'; position: relative; z-index: 2; font-weight: 900; font-size: 28px; color: white; }
+        .logo-icon .dollar-badge { position: absolute; top: -5px; right: -5px; width: 22px; height: 22px; background: #00d2ff; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 900; z-index: 3; border: 2px solid var(--bg-primary); }
+        .logo-text { background: var(--accent-gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+        nav { display: flex; gap: 35px; align-items: center; }
+        nav a { color: var(--text-secondary); text-decoration: none; font-size: 15px; font-weight: 500; transition: all 0.3s; position: relative; padding: 5px 0; cursor: pointer; }
+        nav a:hover, nav a.active { color: var(--text-primary); }
+        nav a::after { content: ''; position: absolute; bottom: -2px; left: 0; width: 0; height: 2px; background: var(--accent); transition: width 0.3s; }
+        nav a:hover::after { width: 100%; }
+        .header-btn { background: var(--accent-gradient); border: none; color: white; padding: 10px 24px; border-radius: 12px; font-weight: 600; cursor: pointer; font-size: 14px; display: flex; align-items: center; gap: 8px; }
+
+        .delivery-info-banner {
+            position: relative; z-index: 1; max-width: 1000px; margin: 30px auto;
+            padding: 20px 30px; background: rgba(0,210,255,0.05); border: 1px solid rgba(0,210,255,0.2);
+            border-radius: 16px; display: flex; align-items: center; gap: 15px; flex-wrap: wrap;
+        }
+        .delivery-info-banner .icon { font-size: 36px; flex-shrink: 0; }
+        .delivery-info-content h3 { font-size: 18px; color: var(--success); margin-bottom: 5px; }
+        .delivery-info-content p { font-size: 14px; color: var(--text-secondary); line-height: 1.5; }
+        .delivery-info-content .highlight { color: var(--success); font-weight: 600; }
+        .how-to-btn { background: rgba(0,210,255,0.15); border: 1px solid rgba(0,210,255,0.3); color: var(--success); padding: 10px 20px; border-radius: 12px; cursor: pointer; font-weight: 600; white-space: nowrap; }
+
+        .hero { position: relative; z-index: 1; padding: 60px 40px 40px; text-align: center; }
+        .hero-badge { display: inline-flex; align-items: center; gap: 10px; background: rgba(108,92,231,0.1); border: 1px solid rgba(108,92,231,0.3); padding: 10px 24px; border-radius: 50px; font-size: 14px; font-weight: 600; color: var(--accent-light); margin-bottom: 30px; }
+        .hero-badge .dot { width: 8px; height: 8px; background: #00d2ff; border-radius: 50%; animation: pulse 2s infinite; }
+        @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
+        .hero h1 { font-size: 56px; font-weight: 900; line-height: 1.1; margin-bottom: 20px; letter-spacing: -1px; }
+        .hero h1 .gradient-text { background: var(--accent-gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+        .hero p { font-size: 18px; color: var(--text-secondary); max-width: 600px; margin: 0 auto 40px; line-height: 1.6; }
+        .hero-stats { display: flex; justify-content: center; gap: 50px; margin-top: 40px; flex-wrap: wrap; }
+        .stat { text-align: center; }
+        .stat-value { font-size: 32px; font-weight: 800; color: var(--accent-light); }
+        .stat-label { font-size: 13px; color: var(--text-secondary); margin-top: 5px; }
+
+        .custom-slider-section {
+            position: relative; z-index: 1; max-width: 800px; margin: 40px auto;
+            padding: 40px; background: var(--bg-card); border-radius: 24px;
+            border: 1px solid var(--border); box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+        .slider-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; flex-wrap: wrap; gap: 10px; }
+        .slider-header h2 { font-size: 24px; font-weight: 700; }
+        .slider-badge { background: rgba(0,210,255,0.1); color: #00d2ff; padding: 6px 16px; border-radius: 20px; font-size: 13px; font-weight: 600; }
+        .robux-display { display: flex; align-items: center; justify-content: center; gap: 15px; margin-bottom: 30px; padding: 30px; background: rgba(108,92,231,0.05); border-radius: 16px; border: 1px dashed var(--border); }
+        
+        /* Иконка Roblox вместо алмазика */
+        .roblox-icon-large {
+            width: 55px; height: 55px;
+            display: flex; align-items: center; justify-content: center;
+            animation: float 3s infinite;
+        }
+        .roblox-icon-large svg { width: 100%; height: 100%; }
+        
+        @keyframes float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-10px)} }
+        .robux-amount-display { font-size: 56px; font-weight: 900; background: var(--accent-gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+        .price-display { text-align: center; margin-bottom: 30px; }
+        .price-tag { font-size: 42px; font-weight: 800; }
+        .price-per-robux { font-size: 14px; color: var(--text-secondary); margin-top: 8px; }
+        .save-badge { display: inline-block; background: rgba(0,210,255,0.1); color: #00d2ff; padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; margin-left: 10px; }
+        
+        .promo-inline { display: flex; gap: 10px; margin: 20px 0; justify-content: center; flex-wrap: wrap; }
+        .promo-inline input { background: rgba(255,255,255,0.05); border: 2px solid var(--border); color: white; padding: 12px 20px; border-radius: 12px; font-size: 15px; width: 200px; outline: none; text-transform: uppercase; letter-spacing: 2px; }
+        .promo-inline .apply-btn { background: var(--accent-gradient); border: none; color: white; padding: 12px 25px; border-radius: 12px; font-weight: 600; cursor: pointer; }
+        .promo-message { width: 100%; text-align: center; font-size: 14px; min-height: 20px; }
+        .promo-message.success { color: #00ff64; } .promo-message.error { color: #ff6b6b; }
+
+        .slider-container { margin: 30px 0; }
+        input[type="range"] { -webkit-appearance: none; width: 100%; height: 8px; background: linear-gradient(to right, var(--accent), var(--accent-light)); border-radius: 10px; outline: none; cursor: pointer; }
+        input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 32px; height: 32px; background: white; border-radius: 50%; box-shadow: 0 0 20px rgba(108,92,231,0.5); border: 3px solid var(--accent); }
+        .slider-labels { display: flex; justify-content: space-between; margin-top: 15px; font-size: 13px; color: var(--text-secondary); }
+        .quick-select { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin: 20px 0; }
+        .quick-btn { background: rgba(108,92,231,0.1); border: 1px solid var(--border); color: var(--text-primary); padding: 10px 20px; border-radius: 12px; cursor: pointer; font-weight: 500; font-size: 14px; }
+        .quick-btn:hover { background: rgba(108,92,231,0.2); border-color: var(--accent); }
+        .quick-btn.active { background: var(--accent); border-color: var(--accent); color: white; }
+        .buy-custom-btn { width: 100%; background: var(--accent-gradient); border: none; color: white; padding: 18px; border-radius: 16px; font-weight: 700; font-size: 18px; cursor: pointer; margin-top: 20px; display: flex; align-items: center; justify-content: center; gap: 10px; }
+
+        .packages-section { position: relative; z-index: 1; max-width: 1400px; margin: 60px auto; padding: 0 40px; }
+        .packages-section h2 { text-align: center; font-size: 36px; font-weight: 800; margin-bottom: 10px; }
+        .packages-section .subtitle { text-align: center; color: var(--text-secondary); margin-bottom: 40px; }
+        .packages-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; }
+        .package-card { background: var(--bg-card); border-radius: 20px; padding: 30px; text-align: center; border: 1px solid var(--border); transition: all 0.3s; position: relative; overflow: hidden; }
+        .package-card:hover { transform: translateY(-5px); border-color: var(--accent); box-shadow: 0 20px 50px rgba(108,92,231,0.2); }
+        .package-card.featured { border: 2px solid #ff4444; background: linear-gradient(135deg, rgba(255,68,68,0.08), rgba(15,15,26,0.5)); }
+        .package-card.super-hit { border: 2px solid #ffc107; background: linear-gradient(135deg, rgba(255,193,7,0.08), rgba(15,15,26,0.5)); animation: superHitGlow 2s infinite; }
+        @keyframes superHitGlow { 0%,100%{box-shadow:0 0 40px rgba(255,193,7,0.2)} 50%{box-shadow:0 0 60px rgba(255,193,7,0.4)} }
+        .featured-tag { position: absolute; top: 15px; right: -25px; background: #ff4444; color: white; padding: 5px 30px; transform: rotate(45deg); font-size: 12px; font-weight: 700; }
+        .super-hit-tag { position: absolute; top: 15px; right: -25px; background: linear-gradient(135deg, #ffc107, #ff9800); color: #000; padding: 5px 30px; transform: rotate(45deg); font-size: 11px; font-weight: 800; }
+        .package-robux { font-size: 42px; font-weight: 900; color: var(--accent-light); margin: 15px 0; }
+        .package-card.super-hit .package-robux { color: #ffc107; }
+        .package-price { font-size: 32px; font-weight: 800; margin: 10px 0; }
+        .package-save { display: inline-block; background: rgba(0,210,255,0.15); color: #00d2ff; padding: 4px 14px; border-radius: 20px; font-size: 13px; font-weight: 600; margin: 10px 0; }
+        .package-card.super-hit .package-save { background: rgba(255,193,7,0.2); color: #ffc107; font-size: 15px; font-weight: 700; }
+        .package-old-price { color: var(--text-secondary); text-decoration: line-through; font-size: 16px; }
+        .package-btn { width: 100%; background: transparent; border: 2px solid var(--accent); color: var(--accent-light); padding: 14px; border-radius: 12px; font-weight: 600; font-size: 16px; cursor: pointer; margin-top: 15px; }
+        .package-card.featured .package-btn { background: linear-gradient(135deg, #ff4444, #cc0000); border: none; color: white; }
+        .package-card.super-hit .package-btn { background: linear-gradient(135deg, #ffc107, #ff9800); border: none; color: #000; font-weight: 700; }
+        .manual-delivery-badge { display: inline-flex; align-items: center; gap: 5px; background: rgba(0,210,255,0.1); color: #00d2ff; padding: 3px 10px; border-radius: 12px; font-size: 11px; font-weight: 600; margin-top: 8px; }
+
+        /* Отзывы с разными аватарками */
+        .reviews-section { position: relative; z-index: 1; max-width: 1200px; margin: 60px auto; padding: 0 40px; }
+        .reviews-section h2 { text-align: center; font-size: 36px; font-weight: 800; }
+        .reviews-section .subtitle { text-align: center; color: var(--text-secondary); margin-bottom: 40px; }
+        .reviews-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 20px; }
+        .review-card { background: var(--bg-card); border-radius: 20px; padding: 25px; border: 1px solid var(--border); }
+        .review-header { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+        .review-avatar {
+            width: 45px; height: 45px; border-radius: 12px;
+            display: flex; align-items: center; justify-content: center;
+            font-weight: 800; font-size: 18px; flex-shrink: 0;
+            position: relative; overflow: hidden;
+        }
+        .review-avatar img { width: 100%; height: 100%; object-fit: cover; }
+        .review-stars { color: #ffc107; font-size: 14px; margin-bottom: 8px; }
+        .review-text { color: var(--text-secondary); font-size: 14px; line-height: 1.6; }
+        .review-badge { display: inline-block; padding: 3px 10px; border-radius: 12px; font-size: 11px; font-weight: 600; margin-top: 10px; }
+        .review-badge.verified { background: rgba(0,255,100,0.1); color: #00ff64; }
+        .add-review-btn { display: block; margin: 30px auto 0; background: var(--accent-gradient); border: none; color: white; padding: 14px 30px; border-radius: 14px; font-weight: 700; cursor: pointer; }
+        .no-reviews { text-align: center; color: var(--text-secondary); padding: 40px; font-size: 16px; }
+
+        /* Модалки */
+        .review-modal-overlay, .admin-modal-overlay, .success-modal-overlay, .instruction-modal-overlay, .support-modal-overlay, .modal-overlay {
+            display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); z-index: 2000; align-items: center; justify-content: center; backdrop-filter: blur(5px);
+        }
+        .review-modal-overlay.active, .admin-modal-overlay.active, .success-modal-overlay.active, .instruction-modal-overlay.active, .support-modal-overlay.active, .modal-overlay.active { display: flex; }
+        .admin-modal-overlay { z-index: 4000; }
+        .success-modal-overlay { z-index: 3000; }
+        .review-modal, .admin-modal, .success-modal, .instruction-modal, .support-modal, .modal {
+            background: var(--bg-card); border-radius: 24px; padding: 40px; border: 1px solid var(--border); max-height: 85vh; overflow-y: auto;
+        }
+        .admin-modal { max-width: 650px; width: 95%; border: 2px solid #ffc107; }
+        .success-modal { max-width: 520px; width: 90%; border: 2px solid #00ff64; text-align: center; animation: popIn 0.4s; }
+        @keyframes popIn { from{transform:scale(0.8);opacity:0} to{transform:scale(1);opacity:1} }
+        .modal { max-width: 520px; width: 90%; }
+        .review-modal { max-width: 480px; width: 90%; }
+        .support-modal { max-width: 450px; width: 90%; }
+        .instruction-modal { max-width: 700px; width: 95%; }
+
+        .success-icon { width: 80px; height: 80px; background: linear-gradient(135deg, #00ff64, #00cc50); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 25px; font-size: 40px; box-shadow: 0 0 40px rgba(0,255,100,0.4); animation: successBounce 0.6s; }
+        @keyframes successBounce { 0%{transform:scale(0)} 50%{transform:scale(1.2)} 100%{transform:scale(1)} }
+        .success-modal h2 { font-size: 28px; font-weight: 800; margin-bottom: 12px; background: linear-gradient(135deg, #00ff64, #00d2ff); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+        .success-details { background: rgba(0,255,100,0.03); border: 1px solid rgba(0,255,100,0.15); border-radius: 16px; padding: 20px; margin: 20px 0; text-align: left; }
+        .success-detail-row { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,0.05); }
+        .success-detail-row:last-child { border-bottom: none; }
+        .success-detail-row .s-label { color: var(--text-secondary); font-size: 14px; }
+        .success-detail-row .s-value { font-weight: 600; font-size: 14px; text-align: right; }
+        .s-value.highlight-green { color: #00ff64; }
+        .delivery-estimate { display: flex; align-items: center; gap: 10px; justify-content: center; padding: 15px; background: rgba(0,210,255,0.05); border-radius: 12px; margin: 15px 0; }
+        .success-close-btn { width: 100%; background: linear-gradient(135deg, #00ff64, #00cc50); border: none; color: #000; padding: 16px; border-radius: 14px; font-weight: 700; cursor: pointer; font-size: 16px; margin-top: 15px; }
+
+        /* Способы оплаты в модалке */
+        .payment-methods { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin: 15px 0; }
+        .payment-method {
+            background: rgba(255,255,255,0.05); border: 2px solid var(--border);
+            border-radius: 14px; padding: 12px 18px; cursor: pointer;
+            transition: all 0.3s; text-align: center; min-width: 90px;
+        }
+        .payment-method:hover, .payment-method.active { border-color: var(--accent); background: rgba(108,92,231,0.15); }
+        .payment-method .pm-icon { font-size: 28px; margin-bottom: 5px; }
+        .payment-method .pm-name { font-size: 12px; font-weight: 600; }
+
+        .admin-modal h2 { text-align: center; color: #ffc107; margin-bottom: 5px; font-size: 24px; }
+        .admin-subtitle { text-align: center; color: var(--text-secondary); font-size: 13px; margin-bottom: 20px; }
+        .admin-order { background: rgba(255,193,7,0.05); border: 1px solid rgba(255,193,7,0.2); border-radius: 14px; padding: 15px; margin: 10px 0; }
+        .admin-order .order-row { display: flex; justify-content: space-between; font-size: 13px; padding: 5px 0; }
+        .admin-order .order-row .olabel { color: var(--text-secondary); }
+        .admin-order .order-row .ovalue { font-weight: 600; }
+        .order-status { display: inline-block; padding: 4px 14px; border-radius: 12px; font-size: 12px; font-weight: 700; margin-top: 8px; }
+        .status-new { background: rgba(255,193,7,0.2); color: #ffc107; }
+        .status-working { background: rgba(0,136,255,0.2); color: #0088ff; }
+        .status-done { background: rgba(0,255,100,0.15); color: #00ff64; }
+        .admin-btn { padding: 8px 16px; border-radius: 10px; border: none; font-weight: 600; cursor: pointer; font-size: 12px; margin: 3px; }
+        .admin-btn.work { background: #0088ff; color: white; }
+        .admin-btn.complete { background: #00ff64; color: #000; }
+        .admin-close { display: block; margin: 20px auto 0; background: none; border: none; color: var(--text-secondary); cursor: pointer; font-size: 14px; }
+
+        .modal h2, .review-modal h2 { font-size: 24px; margin-bottom: 20px; text-align: center; }
+        .modal-details { background: rgba(108,92,231,0.1); border-radius: 16px; padding: 20px; margin: 20px 0; }
+        .modal-detail-row { display: flex; justify-content: space-between; margin: 10px 0; }
+        .modal input, .review-modal input, .review-modal textarea { width: 100%; padding: 14px; margin: 10px 0; background: rgba(255,255,255,0.05); border: 1px solid var(--border); border-radius: 12px; color: white; font-size: 15px; font-family: 'Inter', sans-serif; }
+        .review-modal textarea { resize: vertical; min-height: 80px; }
+        .modal input:focus, .review-modal input:focus, .review-modal textarea:focus { outline: none; border-color: var(--accent); }
+        .modal .field-hint { font-size: 12px; color: var(--text-secondary); margin-top: -5px; margin-bottom: 10px; }
+        .modal .required { color: var(--danger); }
+        .modal-btn { width: 100%; background: var(--accent-gradient); border: none; color: white; padding: 16px; border-radius: 14px; font-weight: 700; cursor: pointer; font-size: 16px; margin-top: 15px; }
+        .modal-close, .support-close, .instruction-close { display: block; margin: 15px auto 0; background: none; border: none; color: var(--text-secondary); cursor: pointer; font-size: 14px; }
+        .star-select { display: flex; gap: 10px; justify-content: center; margin: 15px 0; }
+        .star-select .star { font-size: 36px; cursor: pointer; color: #555; transition: all 0.2s; }
+        .star-select .star.active, .star-select .star:hover { color: #ffc107; transform: scale(1.2); }
+
+        .support-item { display: flex; align-items: center; gap: 15px; padding: 18px; margin: 12px 0; background: rgba(108,92,231,0.05); border-radius: 14px; border: 1px solid var(--border); cursor: pointer; color: var(--text-primary); }
+        .support-item:hover { background: rgba(108,92,231,0.15); border-color: var(--accent); }
+        .support-icon { width: 45px; height: 45px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 22px; flex-shrink: 0; }
+        .support-icon.tg { background: rgba(0,136,204,0.2); color: #0088cc; }
+        .support-icon.email { background: rgba(234,67,53,0.2); color: #ea4335; }
+        .support-icon.discord { background: rgba(88,101,242,0.2); color: #5865F2; }
+        .support-info { flex: 1; } .support-info .label { font-weight: 600; font-size: 16px; }
+        .support-info .value { color: var(--text-secondary); font-size: 14px; margin-top: 3px; }
+        .support-status { padding: 4px 10px; border-radius: 12px; font-size: 12px; font-weight: 600; }
+        .status-online { background: rgba(0,255,100,0.15); color: #00ff64; }
+        .status-soon { background: rgba(255,193,7,0.15); color: #ffc107; }
+
+        .instruction-step { display: flex; gap: 15px; margin: 15px 0; padding: 15px; background: rgba(108,92,231,0.05); border-radius: 14px; border: 1px solid var(--border); }
+        .step-number { width: 35px; height: 35px; background: var(--accent-gradient); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 16px; flex-shrink: 0; }
+        .step-content h4 { font-size: 16px; margin-bottom: 5px; color: var(--accent-light); }
+        .step-content p { font-size: 13px; color: var(--text-secondary); line-height: 1.6; }
+        .step-content .code-box { display: inline-block; background: rgba(255,255,255,0.1); padding: 3px 8px; border-radius: 4px; font-family: monospace; font-size: 12px; }
+        .gamepass-illustration { width: 100%; max-width: 500px; margin: 20px auto; display: block; background: rgba(255,255,255,0.05); border-radius: 12px; padding: 20px; border: 1px dashed var(--border); text-align: center; }
+        .check-robux-instruction { background: rgba(0,210,255,0.05); border: 1px solid rgba(0,210,255,0.2); border-radius: 14px; padding: 20px; margin: 15px 0; }
+        .check-robux-instruction h4 { color: var(--success); margin-bottom: 10px; }
+        .check-robux-instruction p { font-size: 13px; color: var(--text-secondary); line-height: 1.6; }
+        .check-robux-instruction .steps { margin: 10px 0; }
+        .check-robux-instruction .step-row { display: flex; gap: 10px; margin: 8px 0; font-size: 13px; align-items: flex-start; }
+        .check-robux-instruction .step-num { background: rgba(0,210,255,0.2); color: var(--success); width: 22px; height: 22px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 11px; flex-shrink: 0; }
+
+        footer { position: relative; z-index: 10; background: rgba(15,15,26,0.95); border-top: 1px solid var(--border); padding: 40px; text-align: center; }
+        .footer-links { display: flex; justify-content: center; gap: 30px; margin: 20px 0; flex-wrap: wrap; }
+        .footer-links a { color: var(--text-secondary); text-decoration: none; cursor: pointer; }
+        .footer-links a:hover { color: var(--accent-light); }
+        .copyright { color: var(--text-secondary); font-size: 14px; margin-top: 20px; line-height: 1.8; }
+        .copyright .highlight { color: var(--accent-light); font-weight: 600; }
+
+        .toast { position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%); padding: 14px 28px; border-radius: 14px; font-weight: 600; z-index: 5000; animation: slideUp 0.3s ease, fadeOut 0.3s ease 2.5s forwards; font-size: 14px; text-align: center; }
+        @keyframes slideUp { from{transform:translateX(-50%) translateY(100px);opacity:0} to{transform:translateX(-50%) translateY(0);opacity:1} }
+        @keyframes fadeOut { from{opacity:1} to{opacity:0} }
+
+        /* Платёжная модалка */
+        .payment-modal-overlay {
+            display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.9); z-index: 3500; align-items: center; justify-content: center;
+        }
+        .payment-modal-overlay.active { display: flex; }
+        .payment-modal {
+            background: var(--bg-card); border-radius: 24px; padding: 35px;
+            max-width: 460px; width: 90%; border: 2px solid var(--accent);
+            text-align: center;
+        }
+        .payment-modal h3 { font-size: 22px; margin-bottom: 10px; }
+        .payment-modal .amount-display { font-size: 36px; font-weight: 800; color: var(--accent-light); margin: 15px 0; }
+        .payment-modal .yoomoney-btn {
+            display: inline-block; background: linear-gradient(135deg, #fc0, #f90);
+            color: #000; padding: 16px 35px; border-radius: 14px; font-weight: 700;
+            text-decoration: none; font-size: 16px; margin: 15px 0; cursor: pointer;
+            transition: all 0.3s; border: none; width: 100%;
+        }
+        .payment-modal .yoomoney-btn:hover { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(255,204,0,0.4); }
+        .payment-modal .card-info {
+            background: rgba(255,255,255,0.05); border-radius: 12px; padding: 15px;
+            margin: 15px 0; font-size: 13px; color: var(--text-secondary);
+        }
+
+        @media (max-width: 768px) {
+            header { padding: 15px 20px; flex-wrap: wrap; gap: 15px; }
+            nav { gap: 20px; flex-wrap: wrap; }
+            .hero h1 { font-size: 36px; }
+            .hero-stats { gap: 25px; }
+            .custom-slider-section { margin: 20px; padding: 25px; }
+            .robux-amount-display { font-size: 40px; }
+            .packages-grid { grid-template-columns: 1fr 1fr; }
+            .reviews-grid { grid-template-columns: 1fr; }
+        }
+        @media (max-width: 480px) { .packages-grid { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+    <div class="deco-block"></div><div class="deco-block"></div>
+    <div class="deco-circle"></div><div class="deco-circle"></div>
+    <div class="bg-grid"></div><div class="bg-gradient"></div>
+
+    <div class="status-notification" id="statusNotification">
+        <button class="status-close" onclick="closeStatusNotification()">✕</button>
+        <h3 id="statusTitle">📋 Обновление заказа</h3>
+        <p id="statusMessage">Статус вашего заказа изменился.</p>
+    </div>
+
+    <button class="sound-toggle" id="soundToggle" onclick="toggleSound()">🔊</button>
+    <button class="admin-toggle" onclick="openAdminPanel()" title="Панель администратора">🛡️</button>
+
+    <div class="opening-banner">
+        <span class="party-icon">🎉</span> МЫ ОТКРЫВАЕМСЯ! ГРАНДИОЗНЫЙ ЗАПУСК! <span class="party-icon">🎉</span>
+        <span class="tag">NEW</span>
+    </div>
+
+    <header>
+        <div class="logo" onclick="location.reload()">
+            <div class="logo-icon"><div class="dollar-badge">$</div></div>
+            <span class="logo-text">RobuxFlow</span>
+        </div>
+        <nav>
+            <a href="#home">🏠 Главная</a>
+            <a href="#custom">🎚️ Выбрать количество</a>
+            <a href="#packages">📦 Пакеты</a>
+            <a href="#reviews">⭐ Отзывы</a>
+            <a href="#" onclick="openInstruction()">📖 Гайд</a>
+            <a href="#" onclick="openSupport()">🎧 Поддержка</a>
+            <button class="header-btn" onclick="openPurchaseModal()">🛒 <span id="cartCount">0</span></button>
+        </nav>
+    </header>
+
+    <section class="hero" id="home">
+        <div class="hero-badge"><span class="dot"></span>Работаем 24/7 • Выдача через GamePass</div>
+        <h1>Пополни <span class="gradient-text">Robux</span><br>через GamePass</h1>
+        <p>Выбери количество Robux, оставь ссылку на плейс с геймпассом и получи робуксы в течение 7 дней.</p>
+        <div class="hero-stats">
+            <div class="stat"><div class="stat-value">500+</div><div class="stat-label">Довольных клиентов</div></div>
+            <div class="stat"><div class="stat-value">~7 дней</div><div class="stat-label">Средняя доставка</div></div>
+            <div class="stat"><div class="stat-value">24/7</div><div class="stat-label">Поддержка</div></div>
+        </div>
+    </section>
+
+    <div class="delivery-info-banner">
+        <div class="icon">📦</div>
+        <div class="delivery-info-content">
+            <h3>⚡ Как это работает?</h3>
+            <p>Создаёте геймпасс → мы покупаем → <span class="highlight">робуксы приходят в течение 7 дней</span>.</p>
+        </div>
+        <button class="how-to-btn" onclick="openInstruction()">📖 Как создать геймпасс?</button>
+    </div>
+
+    <section class="custom-slider-section" id="custom">
+        <div class="slider-header"><h2>🎚️ Выбрать количество Robux</h2><div class="slider-badge">🕐 До 7 дней</div></div>
+        <div class="robux-display">
+            <!-- Значок Roblox вместо алмазика -->
+            <div class="roblox-icon-large">
+                <svg viewBox="0 0 50 50" xmlns="http://www.w3.org/2000/svg">
+                    <rect x="0" y="0" width="50" height="50" rx="10" fill="#6c5ce7"/>
+                    <text x="25" y="35" text-anchor="middle" font-size="28" font-weight="900" fill="white">R</text>
+                </svg>
+            </div>
+            <span class="robux-amount-display" id="customRobuxAmount">500</span>
+        </div>
+        <div class="price-display">
+            <div class="price-tag" id="customPrice">449 ₽</div>
+            <div class="price-per-robux" id="pricePerRobux">≈ 0.90 ₽ за Robux</div>
+            <span class="save-badge" id="saveBadge" style="display:none;">Экономия 0%</span>
+        </div>
+        <div class="promo-inline">
+            <input type="text" id="sliderPromoInput" placeholder="ПРОМОКОД">
+            <button class="apply-btn" onclick="applySliderPromo()">🎟️ Применить</button>
+            <div class="promo-message" id="sliderPromoMessage"></div>
+        </div>
+        <div class="slider-container">
+            <input type="range" id="robuxSlider" min="40" max="50000" value="500" step="1">
+            <div class="slider-labels"><span>40 R$</span><span>10,000 R$</span><span>25,000 R$</span><span>50,000 R$</span></div>
+        </div>
+        <div class="quick-select">
+            <button class="quick-btn" onclick="setRobuxAmount(100)">100 R$</button>
+            <button class="quick-btn active" onclick="setRobuxAmount(500)">500 R$</button>
+            <button class="quick-btn" onclick="setRobuxAmount(1000)">1,000 R$</button>
+            <button class="quick-btn" onclick="setRobuxAmount(5000)">5,000 R$</button>
+            <button class="quick-btn" onclick="setRobuxAmount(10000)">10,000 R$</button>
+            <button class="quick-btn" onclick="setRobuxAmount(25000)">25,000 R$</button>
+        </div>
+        <button class="buy-custom-btn" onclick="buyCustomRobux()">⚡ Купить <span id="buyBtnAmount">500</span> Robux за <span id="buyBtnPrice">449</span> ₽</button>
+    </section>
+
+    <section class="packages-section" id="packages">
+        <h2>📦 Готовые пакеты</h2>
+        <p class="subtitle">Выбери оптимальный набор Robux (цены со скидками до 25%)</p>
+        <div class="packages-grid" id="packagesGrid"></div>
+    </section>
+
+    <section class="reviews-section" id="reviews">
+        <h2>⭐ Отзывы клиентов</h2>
+        <p class="subtitle">Реальные отзывы наших покупателей</p>
+        <div class="reviews-grid" id="reviewsGrid"><div class="no-reviews">Пока нет отзывов. Будь первым! ✍️</div></div>
+        <button class="add-review-btn" onclick="openReviewModal()">✍️ Оставить отзыв</button>
+    </section>
+
+    <footer>
+        <div style="font-size:24px;font-weight:800;margin-bottom:10px;"><span class="logo-text">RobuxFlow</span></div>
+        <p style="color:var(--text-secondary);margin-bottom:20px;">Твой поток Robux без границ</p>
+        <div class="footer-links">
+            <a href="#" onclick="showPageAlert('FAQ')">❓ FAQ</a>
+            <a href="#" onclick="openSupport()">🎧 Поддержка</a>
+            <a href="#" onclick="showPageAlert('Правила')">📜 Правила</a>
+            <a href="#" onclick="showPageAlert('Партнёры')">🤝 Партнёры</a>
+            <a href="#" onclick="openInstruction()">📖 Гайд</a>
+        </div>
+        <div class="copyright">
+            © 2026 <span class="highlight">RobuxFlow</span>. Все права защищены.<br>
+            RobuxFlow не является аффилированным лицом <span class="highlight">Roblox Corporation</span>.
+        </div>
+    </footer>
+
+    <!-- Модалка отзыва -->
+    <div class="review-modal-overlay" id="reviewModal">
+        <div class="review-modal">
+            <h2>✍️ Оставить отзыв</h2>
+            <div class="star-select" id="starSelect">
+                <span class="star" onclick="setRating(1)">⭐</span><span class="star" onclick="setRating(2)">⭐</span>
+                <span class="star" onclick="setRating(3)">⭐</span><span class="star active" onclick="setRating(4)">⭐</span>
+                <span class="star active" onclick="setRating(5)">⭐</span>
+            </div>
+            <input type="text" id="reviewName" placeholder="Ваше имя в Roblox">
+            <textarea id="reviewText" placeholder="Поделитесь впечатлениями..."></textarea>
+            <button class="modal-btn" onclick="submitReview()">✅ Опубликовать</button>
+            <button class="modal-close" onclick="closeReviewModal()">Отмена</button>
+        </div>
+    </div>
+
+    <!-- Админ-панель -->
+    <div class="admin-modal-overlay" id="adminModal">
+        <div class="admin-modal">
+            <h2>🛡️ Панель администратора</h2>
+            <p class="admin-subtitle">Управление заказами • Выполненные удаляются через 30 мин</p>
+            <div id="adminOrdersList"><p style="text-align:center;color:var(--text-secondary);">Нет активных заказов</p></div>
+            <button class="admin-close" onclick="closeAdminPanel()">✕ Закрыть</button>
+        </div>
+    </div>
+
+    <!-- Success (БЕЗ скина роблокса) -->
+    <div class="success-modal-overlay" id="successModal">
+        <div class="success-modal">
+            <div class="success-icon">✅</div>
+            <h2>Заказ успешно оформлен!</h2>
+            <p style="color:var(--text-secondary);margin-bottom:20px;">Заказ <span id="successOrderId">#RF-2026-0001</span></p>
+            <div class="success-details">
+                <div class="success-detail-row"><span class="s-label">🎮 Никнейм</span><span class="s-value" id="successUsername">-</span></div>
+                <div class="success-detail-row"><span class="s-label">💎 Количество</span><span class="s-value highlight-green" id="successRobux">-</span></div>
+                <div class="success-detail-row"><span class="s-label">💰 Сумма</span><span class="s-value highlight-green" id="successPrice">-</span></div>
+                <div class="success-detail-row"><span class="s-label">🔗 GamePass</span><span class="s-value" style="font-size:11px;word-break:break-all;color:#00d2ff;" id="successLink">-</span></div>
+                <div class="success-detail-row"><span class="s-label">📧 Чек</span><span class="s-value" id="successEmail">-</span></div>
+            </div>
+            <div class="delivery-estimate"><span>🕐</span><span>Ожидайте уведомление о статусе заказа</span></div>
+            <button class="success-close-btn" onclick="closeSuccessModal()">👍 Отлично!</button>
+        </div>
+    </div>
+
+    <!-- Instruction -->
+    <div class="instruction-modal-overlay" id="instructionModal">
+        <div class="instruction-modal">
+            <h2>📖 Гайд: GamePass + проверка Robux</h2>
+            <h3 style="color:var(--accent-light);margin-bottom:15px;">Часть 1: Создание GamePass</h3>
+            <div class="instruction-step"><div class="step-number">1</div><div class="step-content"><h4>Зайди в Creator Dashboard</h4><p><span class="code-box">create.roblox.com</span></p></div></div>
+            <div class="instruction-step"><div class="step-number">2</div><div class="step-content"><h4>Выбери плейс → Создай GamePass</h4><p><span class="code-box">Associated Items</span> → <span class="code-box">Passes</span> → <span class="code-box">Create a Pass</span></p></div></div>
+            <div class="instruction-step"><div class="step-number">3</div><div class="step-content"><h4>Установи цену = сумме заказа</h4><p>Скопируй ссылку и вставь при оформлении.</p></div></div>
+            <h3 style="color:var(--success);margin:25px 0 15px;">Часть 2: Как проверить ожидающие Robux</h3>
+            <div class="check-robux-instruction">
+                <h4>🔍 Где смотреть Pending Robux?</h4>
+                <div class="steps">
+                    <div class="step-row"><span class="step-num">1</span><span>Зайди на <strong>roblox.com</strong> → войди в аккаунт</span></div>
+                    <div class="step-row"><span class="step-num">2</span><span>Нажми 💎 Robux в правом верхнем углу</span></div>
+                    <div class="step-row"><span class="step-num">3</span><span>Выбери <strong>"Robux"</strong> в меню</span></div>
+                    <div class="step-row"><span class="step-num">4</span><span>Прокрути до <strong>"Pending Robux"</strong> (Ожидающие)</span></div>
+                    <div class="step-row"><span class="step-num">5</span><span>Там сумма и дата поступления (5-7 дней)</span></div>
+                </div>
+                <p>💡 <strong>В приложении:</strong> Меню (≡) → Robux → Ожидающие Robux</p>
+            </div>
+            <button class="instruction-close" onclick="closeInstruction()">👍 Понятно!</button>
+        </div>
+    </div>
+
+    <!-- Support -->
+    <div class="support-modal-overlay" id="supportModal">
+        <div class="support-modal">
+            <h2>🎧 Поддержка</h2>
+            <div class="support-item" onclick="window.open('https://t.me/SurikNew','_blank')"><div class="support-icon tg">✈️</div><div class="support-info"><div class="label">Telegram</div><div class="value">@SurikNew</div></div><span class="support-status status-online">Онлайн</span></div>
+            <div class="support-item"><div class="support-icon email">📧</div><div class="support-info"><div class="label">Email</div><div class="value">SOON</div></div><span class="support-status status-soon">Скоро</span></div>
+            <div class="support-item"><div class="support-icon discord">🎮</div><div class="support-info"><div class="label">Discord</div><div class="value">SOON</div></div><span class="support-status status-soon">Скоро</span></div>
+            <button class="support-close" onclick="closeSupport()">✕ Закрыть</button>
+        </div>
+    </div>
+
+    <!-- Purchase с выбором оплаты -->
+    <div class="modal-overlay" id="purchaseModal">
+        <div class="modal">
+            <h2>💎 Оформление заказа</h2>
+            <div class="modal-details">
+                <div class="modal-detail-row"><span class="label">Товар</span><span class="value" id="modalProduct">Robux</span></div>
+                <div class="modal-detail-row"><span class="label">Количество</span><span class="value" id="modalAmount">0 R$</span></div>
+                <div class="modal-detail-row"><span class="label">Сумма</span><span class="value" id="modalPrice">0 ₽</span></div>
+                <div class="modal-detail-row"><span class="label">Доставка</span><span class="value" style="color:#00d2ff;">До 7 дней</span></div>
+            </div>
+            
+            <!-- Выбор способа оплаты -->
+            <label style="font-size:14px;color:var(--text-secondary);">Способ оплаты</label>
+            <div class="payment-methods" id="paymentMethods">
+                <div class="payment-method active" onclick="selectPayment('card', this)" data-payment="card">
+                    <div class="pm-icon">💳</div>
+                    <div class="pm-name">Карта РФ</div>
+                </div>
+                <div class="payment-method" onclick="selectPayment('sbp', this)" data-payment="sbp">
+                    <div class="pm-icon">📱</div>
+                    <div class="pm-name">СБП</div>
+                </div>
+                <div class="payment-method" onclick="selectPayment('yoomoney', this)" data-payment="yoomoney">
+                    <div class="pm-icon">🟡</div>
+                    <div class="pm-name">ЮMoney</div>
+                </div>
+            </div>
+            
+            <label style="font-size:14px;color:var(--text-secondary);">Никнейм <span class="required">*</span></label>
+            <input type="text" placeholder="CoolPlayer123" id="robloxUsername">
+            <label style="font-size:14px;color:var(--text-secondary);">Ссылка на GamePass <span class="required">*</span></label>
+            <input type="text" placeholder="https://www.roblox.com/game-pass/..." id="gamepassLink">
+            <div class="field-hint"><a href="#" onclick="closePurchaseModal();openInstruction();return false;" style="color:var(--accent-light);">Как создать геймпасс?</a></div>
+            <label style="font-size:14px;color:var(--text-secondary);">Email для чека <span class="required">*</span></label>
+            <input type="email" placeholder="your@email.com" id="userEmail">
+            <label style="font-size:14px;color:var(--text-secondary);">Промокод</label>
+            <input type="text" placeholder="FLOW15" id="modalPromoInput" style="text-transform:uppercase;letter-spacing:2px;">
+            <button class="modal-btn" onclick="processPurchase()">💳 Оплатить <span id="payBtnAmount">449</span> ₽</button>
+            <button class="modal-close" onclick="closePurchaseModal()">Отмена</button>
+        </div>
+    </div>
+
+    <!-- Платёжная модалка (заглушка ЮMoney) -->
+    <div class="payment-modal-overlay" id="paymentModal">
+        <div class="payment-modal">
+            <h3>💳 Оплата заказа</h3>
+            <div class="amount-display" id="paymentAmount">449 ₽</div>
+            <div class="card-info">
+                💡 <strong>Тестовый режим:</strong> Для реального приёма платежей подключите ЮKassa.<br>
+                Сейчас деньги НЕ списываются — это демонстрация.
+            </div>
+            <button class="yoomoney-btn" onclick="simulatePayment()">🟡 Оплатить через ЮMoney</button>
+            <p style="font-size:12px;color:var(--text-secondary);margin-top:10px;">
+                Принимаем карты: Visa, Mastercard, МИР, СБП
+            </p>
+            <button class="modal-close" onclick="closePaymentModal()">Отмена</button>
+        </div>
+    </div>
+
+    <script>
+        // ============ ЗВУКИ ============
+        let audioCtx=null, soundEnabled=true, lastSliderSound=0;
+        function initAudio(){if(!audioCtx)audioCtx=new(window.AudioContext||window.webkitAudioContext)();if(audioCtx.state==='suspended')audioCtx.resume();}
+        function toggleSound(){soundEnabled=!soundEnabled;const b=document.getElementById('soundToggle');b.textContent=soundEnabled?'🔊':'🔇';if(!soundEnabled)b.classList.add('muted');else b.classList.remove('muted');if(soundEnabled)playClick();}
+        function playSliderSound(){if(!soundEnabled)return;const n=Date.now();if(n-lastSliderSound<80)return;lastSliderSound=n;try{initAudio();const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.connect(g);g.connect(audioCtx.destination);o.type='sine';o.frequency.setValueAtTime(500+Math.random()*200,audioCtx.currentTime);o.frequency.linearRampToValueAtTime(700,audioCtx.currentTime+0.06);g.gain.setValueAtTime(0.03,audioCtx.currentTime);g.gain.exponentialRampToValueAtTime(0.001,audioCtx.currentTime+0.12);o.start();o.stop(audioCtx.currentTime+0.12);}catch(e){}}
+        function playHover(){if(!soundEnabled)return;try{initAudio();const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.connect(g);g.connect(audioCtx.destination);o.type='sine';o.frequency.setValueAtTime(660,audioCtx.currentTime);o.frequency.linearRampToValueAtTime(880,audioCtx.currentTime+0.05);g.gain.setValueAtTime(0.025,audioCtx.currentTime);g.gain.exponentialRampToValueAtTime(0.001,audioCtx.currentTime+0.08);o.start();o.stop(audioCtx.currentTime+0.08);}catch(e){}}
+        function playClick(){if(!soundEnabled)return;try{initAudio();const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.connect(g);g.connect(audioCtx.destination);o.type='sine';o.frequency.setValueAtTime(800,audioCtx.currentTime);g.gain.setValueAtTime(0.04,audioCtx.currentTime);g.gain.exponentialRampToValueAtTime(0.001,audioCtx.currentTime+0.06);o.start();o.stop(audioCtx.currentTime+0.06);}catch(e){}}
+        function playSuccess(){if(!soundEnabled)return;try{initAudio();[523,659,784].forEach((f,i)=>{const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.connect(g);g.connect(audioCtx.destination);o.type='sine';o.frequency.setValueAtTime(f,audioCtx.currentTime+i*0.08);g.gain.setValueAtTime(0.05,audioCtx.currentTime+i*0.08);g.gain.exponentialRampToValueAtTime(0.001,audioCtx.currentTime+i*0.08+0.15);o.start(audioCtx.currentTime+i*0.08);o.stop(audioCtx.currentTime+i*0.08+0.15);});}catch(e){}}
+
+        // ============ СОСТОЯНИЕ ============
+        let customRobux=500, customPrice=449, cartItems=[];
+        let promoApplied=true, currentPromoCode='FLOW15', extraDiscount=0.15;
+        const BASE_DISCOUNT=0.15;
+        let orderCounter=1, adminOrders=[], currentRating=5;
+        let reviews=[], userPurchases={}, selectedPayment='card';
+        let pendingOrderData=null;
+
+        // Аватарки для отзывов (Roblox-стиль)
+        const avatarColors=['#6c5ce7','#ff4444','#00d2ff','#ffc107','#ff6b6b','#00ff64','#ff9800','#e91e63','#2196f3','#4caf50'];
+        const avatarStyles=['👤','🎮','🦸','🧙','🎯','👑','💎','🔥','⚡','🌟'];
+
+        function getRandomAvatar(name) {
+            const color = avatarColors[Math.floor(Math.random() * avatarColors.length)];
+            const emoji = avatarStyles[Math.floor(Math.random() * avatarStyles.length)];
+            return { color, emoji };
+        }
+
+        // ============ ВЫБОР ОПЛАТЫ ============
+        function selectPayment(method, el) {
+            selectedPayment = method;
+            document.querySelectorAll('#paymentMethods .payment-method').forEach(m => m.classList.remove('active'));
+            el.classList.add('active');
+            playClick();
+        }
+
+        // ============ ПЛАТЁЖНАЯ МОДАЛКА ============
+        function openPaymentModal(amount) {
+            document.getElementById('paymentAmount').textContent = amount.toLocaleString() + ' ₽';
+            document.getElementById('paymentModal').classList.add('active');
+        }
+        function closePaymentModal() {
+            document.getElementById('paymentModal').classList.remove('active');
+        }
+        
+        function simulatePayment() {
+            closePaymentModal();
+            if (pendingOrderData) {
+                const { un, rb, pr, link, em } = pendingOrderData;
+                finalizeOrder(un, rb, pr, link, em);
+            }
+        }
+
+        // ============ ПРОМОКОДЫ ============
+        const validPromos={'FLOW15':{discount:0.15,desc:'Скидка 15%'},'FLOW20':{discount:0.20,desc:'Скидка 20%'},'WELCOME':{discount:0.10,desc:'Скидка 10%'}};
+        
+        function applyPromo(code){
+            const uc=code.toUpperCase().trim();
+            if(validPromos[uc]){
+                promoApplied=true;currentPromoCode=uc;extraDiscount=validPromos[uc].discount;
+                return{success:true,message:`✅ ${uc} активирован! ${validPromos[uc].desc}`,discount:validPromos[uc].discount};
+            }
+            promoApplied=true;extraDiscount=BASE_DISCOUNT;currentPromoCode='FLOW15';
+            return{success:false,message:'❌ Недействительный промокод. Базовая скидка 15%',discount:BASE_DISCOUNT};
+        }
+        
+        function applySliderPromo(){
+            playClick();
+            const result=applyPromo(document.getElementById('sliderPromoInput').value);
+            const message=document.getElementById('sliderPromoMessage');
+            message.textContent=result.message;
+            message.className='promo-message '+(result.success?'success':'error');
+            extraDiscount=result.discount;promoApplied=true;
+            currentPromoCode=result.success?document.getElementById('sliderPromoInput').value.toUpperCase().trim():'FLOW15';
+            customPrice=calculatePrice(customRobux);updateAllPrices();
+            document.getElementById('modalPromoInput').value=currentPromoCode;
+            setTimeout(()=>{message.textContent='';},3000);
+        }
+
+        // ============ ЦЕНЫ ============
+        function calculatePrice(robux,fd=null){
+            let ppu;
+            if(robux<=100)ppu=1.1;else if(robux<=500)ppu=0.9;else if(robux<=1000)ppu=0.85;else if(robux<=5000)ppu=0.8;else if(robux<=10000)ppu=0.75;else if(robux<=25000)ppu=0.7;else ppu=0.65;
+            const td=fd!==null?fd:(promoApplied?Math.max(BASE_DISCOUNT,extraDiscount):0);
+            return Math.round(robux*ppu*(1-td));
+        }
+        function getTotalDiscount(robux){
+            let bd;
+            if(robux<=100)bd=0;else if(robux<=500)bd=10;else if(robux<=1000)bd=15;else if(robux<=5000)bd=20;else if(robux<=10000)bd=25;else if(robux<=25000)bd=30;else bd=35;
+            return bd+(promoApplied?Math.round(Math.max(BASE_DISCOUNT,extraDiscount)*100):0);
+        }
+        function updateAllPrices(){slider.dispatchEvent(new Event('input'));renderPackages();}
+
+        // ============ СЛАЙДЕР ============
+        const slider=document.getElementById('robuxSlider');
+        slider.addEventListener('input',function(){
+            customRobux=parseInt(this.value);customPrice=calculatePrice(customRobux);
+            document.getElementById('customRobuxAmount').textContent=customRobux.toLocaleString();
+            document.getElementById('customPrice').textContent=customPrice.toLocaleString()+' ₽';
+            document.getElementById('pricePerRobux').textContent='≈ '+(customPrice/customRobux).toFixed(2)+' ₽ за Robux';
+            const d=getTotalDiscount(customRobux);
+            const sb=document.getElementById('saveBadge');
+            if(d>0){sb.style.display='inline-block';sb.textContent='Экономия '+d+'%';}else{sb.style.display='none';}
+            document.getElementById('buyBtnAmount').textContent=customRobux.toLocaleString();
+            document.getElementById('buyBtnPrice').textContent=customPrice.toLocaleString();
+            updateQuickButtons();playSliderSound();
+        });
+        function setRobuxAmount(a){playClick();slider.value=a;slider.dispatchEvent(new Event('input'));}
+        function updateQuickButtons(){
+            document.querySelectorAll('.quick-btn').forEach(b=>b.classList.remove('active'));
+            const cv=parseInt(slider.value);
+            document.querySelectorAll('.quick-btn').forEach(b=>{if(parseInt(b.textContent.replace(/[^0-9]/g,''))===cv)b.classList.add('active');});
+        }
+
+        // ============ ПАКЕТЫ ============
+        const packages=[
+            {robux:40,op:49,f:false,sh:false},{robux:80,op:89,f:false,sh:false},{robux:200,op:229,f:false,sh:false},
+            {robux:400,op:449,f:false,sh:false},{robux:800,op:899,f:false,sh:true},{robux:1200,op:1299,f:false,sh:false},
+            {robux:1700,op:1699,f:true,sh:false},{robux:2500,op:2499,f:false,sh:false},{robux:4500,op:4499,f:false,sh:false},
+            {robux:7000,op:6999,f:false,sh:false},{robux:10000,op:9999,f:false,sh:false},{robux:15000,op:14499,f:false,sh:false},
+            {robux:22500,op:22499,f:false,sh:false},{robux:35000,op:32999,f:false,sh:false},{robux:50000,op:49999,f:false,sh:false}
+        ];
+        function renderPackages(){
+            const grid=document.getElementById('packagesGrid');grid.innerHTML='';
+            packages.forEach(p=>{
+                const dr=p.sh?0.25:(promoApplied?Math.max(BASE_DISCOUNT,extraDiscount):0);
+                const dp=calculatePrice(p.robux,dr),sp=Math.round((1-dp/p.op)*100);
+                let cls='package-card';if(p.sh)cls+=' super-hit';else if(p.f)cls+=' featured';
+                const card=document.createElement('div');card.className=cls;
+                card.addEventListener('mouseenter',()=>playHover());
+                card.innerHTML=`
+                    ${p.sh?'<div class="super-hit-tag">СУПЕР ХИТ</div>':p.f?'<div class="featured-tag">ХИТ</div>':''}
+                    <div class="package-robux">${p.robux.toLocaleString()}</div>
+                    <div style="color:var(--text-secondary);">Robux</div>
+                    <div class="manual-delivery-badge">🕐 До 7 дней</div>
+                    <div class="package-save">-${sp}%</div>
+                    <div class="package-price">${dp.toLocaleString()} ₽</div>
+                    <div class="package-old-price">${p.op.toLocaleString()} ₽</div>
+                    <button class="package-btn" onclick="buyPackage(${p.robux},${dp})">Купить</button>
+                `;
+                grid.appendChild(card);
+            });
+        }
+        renderPackages();
+
+        // ============ ОТЗЫВЫ С РАЗНЫМИ АВАТАРКАМИ ============
+        function renderReviews(){
+            const grid=document.getElementById('reviewsGrid');
+            if(reviews.length===0){
+                grid.innerHTML='<div class="no-reviews">Пока нет отзывов. Будь первым! ✍️</div>';
+                return;
+            }
+            grid.innerHTML='';
+            reviews.forEach(r=>{
+                const card=document.createElement('div');card.className='review-card';
+                const avatar = getRandomAvatar(r.name);
+                card.innerHTML=`
+                    <div class="review-header">
+                        <div class="review-avatar" style="background:${avatar.color};font-size:22px;">${avatar.emoji}</div>
+                        <div class="review-info"><div class="name" style="font-weight:600;">${r.name}</div><div class="date" style="color:var(--text-secondary);font-size:12px;">${r.date}</div></div>
+                    </div>
+                    <div class="review-stars">${'⭐'.repeat(r.stars)}</div>
+                    <div class="review-text">${r.text}</div>
+                    ${r.verified?'<div class="review-badge verified">✅ Проверенный покупатель</div>':''}
+                `;
+                grid.appendChild(card);
+            });
+        }
+        renderReviews();
+
+        function setRating(n){currentRating=n;document.querySelectorAll('#starSelect .star').forEach((s,i)=>{s.classList.toggle('active',i<n);});}
+        function openReviewModal(){playClick();document.getElementById('reviewModal').classList.add('active');}
+        function closeReviewModal(){document.getElementById('reviewModal').classList.remove('active');}
+        function submitReview(){
+            const name=document.getElementById('reviewName').value.trim(),text=document.getElementById('reviewText').value.trim();
+            if(!name||!text){showToast('❌ Заполните все поля!');return;}
+            const isVerified=userPurchases[name]>=3;
+            reviews.unshift({name,date:new Date().toLocaleDateString('ru-RU'),stars:currentRating,text,verified:isVerified});
+            renderReviews();closeReviewModal();
+            document.getElementById('reviewName').value='';document.getElementById('reviewText').value='';
+            showToast('✅ Отзыв опубликован!'+(isVerified?' (Проверенный покупатель)':''),'#00ff64');playSuccess();
+        }
+
+        // ============ МОДАЛКИ ============
+        function openPurchaseModal(){playClick();document.getElementById('purchaseModal').classList.add('active');document.getElementById('payBtnAmount').textContent=customPrice.toLocaleString();}
+        function closePurchaseModal(){document.getElementById('purchaseModal').classList.remove('active');pendingOrderData=null;}
+        function openInstruction(){playClick();document.getElementById('instructionModal').classList.add('active');}
+        function closeInstruction(){document.getElementById('instructionModal').classList.remove('active');}
+        function openSupport(){playClick();document.getElementById('supportModal').classList.add('active');}
+        function closeSupport(){document.getElementById('supportModal').classList.remove('active');}
+        
+        function openSuccessModal(un,rb,pr,link,em,orderId,isVerified){
+            document.getElementById('successOrderId').textContent=orderId;
+            document.getElementById('successUsername').textContent=un+(isVerified?' ✅':'');
+            document.getElementById('successRobux').textContent=rb.toLocaleString()+' R$';
+            document.getElementById('successPrice').textContent=pr.toLocaleString()+' ₽';
+            document.getElementById('successLink').textContent=link;
+            document.getElementById('successEmail').textContent=em;
+            document.getElementById('successModal').classList.add('active');
+            playSuccess();
+        }
+        function closeSuccessModal(){document.getElementById('successModal').classList.remove('active');}
+        
+        function buyCustomRobux(){playClick();
+            document.getElementById('modalProduct').textContent='Выбрано вручную';
+            document.getElementById('modalAmount').textContent=customRobux.toLocaleString()+' R$';
+            document.getElementById('modalPrice').textContent=customPrice.toLocaleString()+' ₽';
+            document.getElementById('modalPromoInput').value=currentPromoCode;
+            document.getElementById('payBtnAmount').textContent=customPrice.toLocaleString();
+            openPurchaseModal();
+        }
+        function buyPackage(rb,pr){playClick();
+            document.getElementById('modalProduct').textContent='Пакет Robux';
+            document.getElementById('modalAmount').textContent=rb.toLocaleString()+' R$';
+            document.getElementById('modalPrice').textContent=pr.toLocaleString()+' ₽';
+            customRobux=rb;customPrice=pr;
+            document.getElementById('modalPromoInput').value=currentPromoCode;
+            document.getElementById('payBtnAmount').textContent=pr.toLocaleString();
+            openPurchaseModal();
+        }
+
+        function processPurchase(){
+            const un=document.getElementById('robloxUsername').value.trim();
+            const link=document.getElementById('gamepassLink').value.trim();
+            const em=document.getElementById('userEmail').value.trim();
+            const mp=document.getElementById('modalPromoInput').value.trim();
+            
+            if(!un){showToast('❌ Укажите никнейм!');return;}
+            if(!link){showToast('❌ Укажите ссылку на GamePass!');return;}
+            if(!link.includes('roblox.com')){showToast('❌ Ссылка должна быть на roblox.com!');return;}
+            if(!em){showToast('❌ Укажите email!');return;}
+            if(!em.includes('@')){showToast('❌ Некорректный email!');return;}
+            
+            if(mp){
+                const result=applyPromo(mp);
+                extraDiscount=result.discount;
+                currentPromoCode=result.success?mp.toUpperCase().trim():'FLOW15';
+                customPrice=calculatePrice(customRobux);updateAllPrices();
+                document.getElementById('modalPrice').textContent=customPrice.toLocaleString()+' ₽';
+                document.getElementById('payBtnAmount').textContent=customPrice.toLocaleString();
+            }
+            
+            // Сохраняем данные заказа и открываем платёж
+            pendingOrderData = { un, rb: customRobux, pr: customPrice, link, em };
+            closePurchaseModal();
+            openPaymentModal(customPrice);
+        }
+
+        function finalizeOrder(un, rb, pr, link, em) {
+            if(!userPurchases[un])userPurchases[un]=0;
+            userPurchases[un]++;
+            const isVerified=userPurchases[un]>=3;
+            
+            const orderId='#RF-2026-'+String(orderCounter).padStart(4,'0');
+            cartItems.push({robux:rb,price:pr,username:un,gamepassLink:link,email:em});
+            document.getElementById('cartCount').textContent=cartItems.length;
+            
+            adminOrders.push({
+                id:orderId,username:un,robux:rb,price:pr,
+                link:link,email:em,status:'new',
+                date:new Date().toLocaleString('ru-RU')
+            });
+            
+            openSuccessModal(un,rb,pr,link,em,orderId,isVerified);
+            document.getElementById('robloxUsername').value='';
+            document.getElementById('gamepassLink').value='';
+            document.getElementById('userEmail').value='';
+            pendingOrderData=null;
+            orderCounter++;
+        }
+
+        // ============ УВЕДОМЛЕНИЯ ============
+        function showStatusNotification(title,message,isDone=false){
+            const notif=document.getElementById('statusNotification');
+            document.getElementById('statusTitle').textContent=title;
+            document.getElementById('statusMessage').textContent=message;
+            notif.classList.remove('done');if(isDone)notif.classList.add('done');
+            notif.classList.add('show');
+            setTimeout(()=>{notif.classList.remove('show');},8000);
+        }
+        function closeStatusNotification(){document.getElementById('statusNotification').classList.remove('show');}
+
+        // ============ АДМИН-ПАНЕЛЬ ============
+        function openAdminPanel(){playClick();renderAdminOrders();document.getElementById('adminModal').classList.add('active');}
+        function closeAdminPanel(){document.getElementById('adminModal').classList.remove('active');}
+        function renderAdminOrders(){
+            const container=document.getElementById('adminOrdersList');
+            if(adminOrders.length===0){container.innerHTML='<p style="text-align:center;color:var(--text-secondary);">Нет активных заказов</p>';return;}
+            container.innerHTML=adminOrders.map((o,i)=>`
+                <div class="admin-order">
+                    <div class="order-row"><span class="olabel">📋 Заказ</span><span class="ovalue">${o.id}</span></div>
+                    <div class="order-row"><span class="olabel">🎮 Никнейм</span><span class="ovalue" style="color:#ffc107;">${o.username}</span></div>
+                    <div class="order-row"><span class="olabel">💎 Robux</span><span class="ovalue">${o.robux.toLocaleString()} R$</span></div>
+                    <div class="order-row"><span class="olabel">💰 Сумма</span><span class="ovalue">${o.price.toLocaleString()} ₽</span></div>
+                    <div class="order-row"><span class="olabel">🔗 GamePass</span><span class="ovalue" style="font-size:11px;word-break:break-all;">${o.link}</span></div>
+                    <div class="order-row"><span class="olabel">📧 Email</span><span class="ovalue">${o.email}</span></div>
+                    <div class="order-row"><span class="olabel">📅 Дата</span><span class="ovalue">${o.date}</span></div>
+                    <span class="order-status ${o.status==='new'?'status-new':o.status==='working'?'status-working':'status-done'}">${o.status==='new'?'🆕 Новый':o.status==='working'?'🔧 В работе':'✅ Выполнен'}</span>
+                    <div style="margin-top:8px;">
+                        ${o.status==='new'?`<button class="admin-btn work" onclick="startWorking(${i})">🔧 Взять в работу</button>`:''}
+                        ${o.status==='working'?`<button class="admin-btn complete" onclick="completeOrder(${i})">✅ Выполнить заказ</button>`:''}
+                    </div>
+                </div>
+            `).join('');
+        }
+        function startWorking(i){adminOrders[i].status='working';renderAdminOrders();showToast('🔧 Заказ '+adminOrders[i].id+' взят в работу!','#0088ff');showStatusNotification('🔧 Администратор взялся за работу!',`Заказ ${adminOrders[i].id} на ${adminOrders[i].robux.toLocaleString()} Robux обрабатывается.`);playClick();}
+        function completeOrder(i){
+            adminOrders[i].status='done';adminOrders[i].completedAt=Date.now();renderAdminOrders();
+            showToast('✅ Заказ '+adminOrders[i].id+' выполнен!','#00ff64');
+            showStatusNotification('✅ Заказ выполнен!',`Заказ ${adminOrders[i].id} обработан. Робуксы поступят в течение 7 дней. 🎉`,true);
+            playSuccess();
+            setTimeout(()=>{adminOrders=adminOrders.filter(o=>o.id!==adminOrders[i].id);if(document.getElementById('adminModal').classList.contains('active'))renderAdminOrders();},30*60*1000);
+        }
+
+        function showPageAlert(page){
+            playClick();
+            const msgs={'FAQ':'❓ Раздел FAQ скоро появится!','Правила':'📜 Правила: 1. Реальные данные. 2. GamePass = сумме. 3. Доставка до 7 дней.','Партнёры':'🤝 Партнёрская программа скоро!'};
+            showToast(msgs[page]||'Скоро!','#00d2ff');
+        }
+        function showToast(msg,bg='#ff6b6b'){
+            const t=document.createElement('div');t.className='toast';t.textContent=msg;t.style.background=bg;
+            document.body.appendChild(t);setTimeout(()=>t.remove(),2800);
+        }
+
+        ['purchaseModal','supportModal','instructionModal','successModal','reviewModal','adminModal','paymentModal'].forEach(id=>{
+            document.getElementById(id).addEventListener('click',function(e){if(e.target===this)this.classList.remove('active');});
+        });
+
+        slider.dispatchEvent(new Event('input'));
+        document.addEventListener('click',initAudio,{once:true});
+    </script>
+</body>
+</html>
